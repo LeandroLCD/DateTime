@@ -52,6 +52,41 @@ class DateTimeUnitTest {
     }
 
     @Test
+    fun shouldCreateDateTimeFromIso8601UtcString() {
+        /**GIVEN**/
+        val dateString = "2026-12-09T19:05:45Z"
+
+        /**WHEN**/
+        val dateTime = DateTime.fromString(dateString)
+
+        /**THEN**/
+        assertEquals(2026, dateTime.year)
+        assertEquals(12, dateTime.month)
+        assertEquals(9, dateTime.day)
+        assertEquals(19, dateTime.hour)
+        assertEquals(5, dateTime.minute)
+        assertEquals(45, dateTime.second)
+    }
+
+    @Test
+    fun shouldCreateDateTimeFromIso8601WithOffsetString() {
+        /**GIVEN**/
+        val dateString = "2026-12-09T19:05:45-03:00"
+
+        /**WHEN**/
+        val dateTime = DateTime.fromString(dateString)
+
+        /**THEN**/
+        assertEquals(2026, dateTime.year)
+        assertEquals(12, dateTime.month)
+        assertEquals(9, dateTime.day)
+        assertEquals(19, dateTime.hour)
+        assertEquals(5, dateTime.minute)
+        assertEquals(45, dateTime.second)
+        assertEquals("GMT-03:00", dateTime.timeZone)
+    }
+
+    @Test
     fun shouldThrowInvalidFormatExceptionForInvalidDateString() {
         /**GIVEN**/
         val invalidDate = "invalid-date"

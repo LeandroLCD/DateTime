@@ -11,7 +11,7 @@ plugins {
 android {
     namespace = "com.blipblipcode.library"
     compileSdk = 36
-    version = "1.3.13"
+    version = "1.3.14"
     defaultConfig {
         minSdk = 21
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
