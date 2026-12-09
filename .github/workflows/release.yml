@@ -1,0 +1,96 @@
+name: Release
+
+on:
+  pull_request:
+    types: [closed]
+    branches: [ master ]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout master
+        uses: actions/checkout@v4
+        with:
+          ref: master
+          fetch-depth: 0
+
+      - name: Read version from Library build file
+        id: version
+        run: |
+          VERSION=$(sed -n 's/^[[:space:]]*version[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' Library/build.gradle.kts | head -1)
+          if [ -z "$VERSION" ]; then
+            echo "::error::Could not read version from Library/build.gradle.kts"
+            exit 1
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "Releasing version $VERSION"
+
+      - name: Create and push tag
+        id: tag
+        run: |
+          VERSION="${{ steps.version.outputs.version }}"
+          if git ls-remote --exit-code --tags origin "refs/tags/$VERSION" >/dev/null 2>&1; then
+            echo "Tag $VERSION already exists, skipping creation"
+            echo "created=false" >> "$GITHUB_OUTPUT"
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git tag "$VERSION"
+            git push origin "refs/tags/$VERSION"
+            echo "created=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Create GitHub release
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh release view "$VERSION" >/dev/null 2>&1; then
+            echo "Release $VERSION already exists, skipping creation"
+          else
+            gh release create "$VERSION" \
+              --target master \
+              --title "v$VERSION" \
+              --generate-notes
+          fi
+
+      - name: Trigger JitPack build
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          # Pushing a tag with GITHUB_TOKEN does not deliver the push webhook to
+          # third-party apps, so JitPack never starts the build on its own.
+          # Requesting the build explicitly through its API is what publishes
+          # the artifact to https://jitpack.io.
+          curl -sS -X GET \
+            "https://jitpack.io/api/builds/com.github.LeandroLCD/DateTime/${VERSION}" \
+            || true
+          echo ""
+
+      - name: Wait for JitPack artifact
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          ARTIFACT="https://jitpack.io/com/github/LeandroLCD/DateTime/${VERSION}/DateTime-${VERSION}.aar"
+          for attempt in $(seq 1 40); do
+            CODE=$(curl -sS -o /dev/null -w "%{http_code}" "$ARTIFACT" || true)
+            echo "Attempt $attempt: artifact http=$CODE"
+            if [ "$CODE" = "200" ]; then
+              echo "JitPack published $VERSION"
+              exit 0
+            fi
+            sleep 30
+          done
+          echo "::error::JitPack artifact for $VERSION was not published in time"
+          exit 1
