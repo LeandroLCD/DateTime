@@ -7,9 +7,10 @@ on:
       - 'Library/**'
       - '.github/workflows/**'
   pull_request:
-    branches: [ master ]
+    branches: [ master, develop ]
     paths:
       - 'Library/**'
+      - 'app/**'
       - '.github/workflows/**'
 
 jobs:

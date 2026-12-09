@@ -25,7 +25,22 @@ internal object LegacyDateTimeImpl {
         return fromCalendar(calendar)
     }
 
+    private fun parseOffsetDateTime(dateString: String): DateTime? {
+        val parsed = IsoOffsetParser.parse(dateString) ?: return null
+        return DateTime(
+            parsed.year,
+            parsed.month,
+            parsed.day,
+            parsed.hour,
+            parsed.minute,
+            parsed.second,
+            parsed.timeZone
+        )
+    }
+
     fun fromString(dateString: String): DateTime {
+        parseOffsetDateTime(dateString)?.let { return it }
+
         for (pattern in PATTERNS) {
             try {
                 val formatter = SimpleDateFormat(pattern, Locale.getDefault())

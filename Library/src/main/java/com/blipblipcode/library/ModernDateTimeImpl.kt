@@ -26,7 +26,22 @@ internal object ModernDateTimeImpl {
         return fromZonedDateTime(zdt)
     }
 
+    private fun parseOffsetDateTime(dateString: String): DateTime? {
+        val parsed = IsoOffsetParser.parse(dateString) ?: return null
+        return DateTime(
+            parsed.year,
+            parsed.month,
+            parsed.day,
+            parsed.hour,
+            parsed.minute,
+            parsed.second,
+            parsed.timeZone
+        )
+    }
+
     fun fromString(dateString: String): DateTime {
+        parseOffsetDateTime(dateString)?.let { return it }
+
         val parsedDateTime = PATTERNS.firstNotNullOfOrNull { pattern ->
             runCatching {
                 val formatter = DateTimeFormatter.ofPattern(pattern)
