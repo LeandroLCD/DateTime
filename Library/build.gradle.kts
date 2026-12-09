@@ -10,7 +10,7 @@ plugins {
 
 android {
     namespace = "com.blipblipcode.library"
-    compileSdk = 36
+    compileSdk = 37
     version = "1.3.14"
     defaultConfig {
         minSdk = 21
